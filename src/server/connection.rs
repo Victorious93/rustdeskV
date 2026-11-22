@@ -3198,6 +3198,13 @@ impl Connection {
                     if self.is_authed_view_camera_conn() {
                         return true;
                     }
+                    // A mobile host must honour the per-connection keyboard permission exactly like a desktop host does;
+                    // otherwise a peer whose permission is off could still drive the accessibility service (and wake
+                    // the screen) by sending input events anyway.
+                    #[cfg(any(target_os = "android", target_os = "ios"))]
+                    if !self.peer_keyboard_enabled() {
+                        return true;
+                    }
                     #[cfg(any(target_os = "android", target_os = "ios"))]
                     if let Err(e) = call_main_service_pointer_input("mouse", me.mask, me.x, me.y) {
                         log::debug!("call_main_service_pointer_input fail:{}", e);
@@ -3235,6 +3242,13 @@ impl Connection {
                 }
                 Some(message::Union::PointerDeviceEvent(pde)) => {
                     if self.is_authed_view_camera_conn() {
+                        return true;
+                    }
+                    // A mobile host must honour the per-connection keyboard permission exactly like a desktop host does;
+                    // otherwise a peer whose permission is off could still drive the accessibility service (and wake
+                    // the screen) by sending input events anyway.
+                    #[cfg(any(target_os = "android", target_os = "ios"))]
+                    if !self.peer_keyboard_enabled() {
                         return true;
                     }
                     #[cfg(any(target_os = "android", target_os = "ios"))]
@@ -3277,6 +3291,10 @@ impl Connection {
                 #[cfg(any(target_os = "android"))]
                 Some(message::Union::KeyEvent(mut me)) => {
                     if self.is_authed_view_camera_conn() {
+                        return true;
+                    }
+                    // See the note on MouseEvent: the per-connection keyboard permission gates input on a mobile host too.
+                    if !self.peer_keyboard_enabled() {
                         return true;
                     }
                     let key = match me.mode.enum_value() {

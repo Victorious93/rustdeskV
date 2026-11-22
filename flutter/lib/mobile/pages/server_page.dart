@@ -762,6 +762,21 @@ class ConnectionManager extends StatelessWidget {
                           translate("android_new_connection_tip"),
                           style: Theme.of(context).textTheme.bodyMedium,
                         ).marginOnly(bottom: 5),
+                  // Control is a separate grant from seeing the screen: this viewer may watch while the owner keeps input off.
+                  // It needs the Input Control (accessibility) service; without it nothing can be injected anyway.
+                  if (client.authorized && !client.isFileTransfer)
+                    SwitchListTile(
+                        visualDensity: VisualDensity.compact,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(translate('Enable keyboard/mouse')),
+                        subtitle: serverModel.inputOk
+                            ? null
+                            : Text(translate('Input Control')),
+                        value: client.keyboard,
+                        onChanged: serverModel.inputOk
+                            ? (bool value) =>
+                                serverModel.setClientKeyboard(client, value)
+                            : null),
                   client.authorized
                       ? _buildDisconnectButton(client)
                       : _buildNewConnectionHint(serverModel, client),

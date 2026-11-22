@@ -331,6 +331,16 @@ class ServerModel with ChangeNotifier {
     notifyListeners();
   }
 
+  /// Per-connection control grant on a mobile host (the desktop connection manager has the same switch).
+  /// The Rust side enforces it for every pointer, touch and key event, so turning it off makes that viewer view-only
+  /// without touching the other viewers or the screen-capture grant.
+  void setClientKeyboard(Client client, bool enabled) {
+    bind.cmSwitchPermission(
+        connId: client.id, name: "keyboard", enabled: enabled);
+    client.keyboard = enabled;
+    notifyListeners();
+  }
+
   toggleInput() async {
     if (clients.any((c) => !c.disconnected)) {
       await showClientsMayNotBeChangedAlert(parent.target);
