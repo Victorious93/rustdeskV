@@ -214,6 +214,15 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # The pinned Flutter action calls unzip from Bash on both Windows architectures.
+      - name: Ensure unzip is available for Flutter
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            choco install unzip --yes --no-progress
+          fi
+          unzip -v
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
@@ -683,7 +692,7 @@ jobs:
           curl -LJ -o ./Release/sciter.dll https://github.com/c-smile/sciter-sdk/raw/master/bin.win/x32/sciter.dll
           echo "output_folder=./Release" >> $GITHUB_OUTPUT
           curl -LJ -o ./usbmmidd_v2.zip https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip
-          unzip usbmmidd_v2.zip
+          7z x -y usbmmidd_v2.zip
           # Do not remove x64 files, because the user may run the 32bit version on a 64bit system.
           # Do not remove ./usbmmidd_v2/deviceinstaller64.exe, as x86 exe cannot install and uninstall drivers when running on x64,
           # we need the x64 exe to install and uninstall the driver.
@@ -993,7 +1002,26 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          if [[ "${{ matrix.job.arch }}" == "x86_64" ]]; then
+            # macos-26-intel includes llvm@20. Unversioned llvm can fall back to
+            # compiling from source when Homebrew has no Intel bottle.
+            # Keep Xcode's compiler as before; select libclang only for bindgen.
+            brew list --versions llvm@20
+            llvm_prefix="$(brew --prefix llvm@20)"
+            test -x "$llvm_prefix/bin/clang"
+            test -f "$llvm_prefix/lib/libclang.dylib"
+            "$llvm_prefix/bin/clang" --version
+            python3 - "$llvm_prefix/lib/libclang.dylib" <<'PY'
+          import ctypes
+          import sys
+          libclang = ctypes.CDLL(sys.argv[1])
+          assert libclang.clang_getClangVersion
+          PY
+            echo "LIBCLANG_PATH=$llvm_prefix/lib" >> "$GITHUB_ENV"
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
+          else
+            brew install llvm create-dmg
+          fi
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
