@@ -1002,7 +1002,26 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          if [[ "${{ matrix.job.arch }}" == "x86_64" ]]; then
+            # macos-26-intel includes llvm@20. Unversioned llvm can fall back to
+            # compiling from source when Homebrew has no Intel bottle.
+            # Keep Xcode's compiler as before; select libclang only for bindgen.
+            brew list --versions llvm@20
+            llvm_prefix="$(brew --prefix llvm@20)"
+            test -x "$llvm_prefix/bin/clang"
+            test -f "$llvm_prefix/lib/libclang.dylib"
+            "$llvm_prefix/bin/clang" --version
+            python3 - "$llvm_prefix/lib/libclang.dylib" <<'PY'
+          import ctypes
+          import sys
+          libclang = ctypes.CDLL(sys.argv[1])
+          assert libclang.clang_getClangVersion
+          PY
+            echo "LIBCLANG_PATH=$llvm_prefix/lib" >> "$GITHUB_ENV"
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
+          else
+            brew install llvm create-dmg
+          fi
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
