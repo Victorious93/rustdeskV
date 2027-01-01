@@ -182,7 +182,8 @@ def get_option(key):
 def set_option(key, value):
     rustdesk("--option", key, value)
     if get_option(key) != value:
-        raise Failure(f"RustDeskV did not keep the {key} setting. Is the service running? (sudo {PROG} host on)")
+        start = "victor-rustdeskv setup" if victorlinux_tool() else f"sudo {PROG} host on"
+        raise Failure(f"RustDeskV did not keep the {key} setting. Is the service running? ({start})")
 
 
 def whitelist():
