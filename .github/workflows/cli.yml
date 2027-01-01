@@ -1,0 +1,26 @@
+name: Command line
+on:
+  pull_request:
+    paths:
+      - 'tools/cli/**'
+      - '.github/workflows/cli.yml'
+  push:
+    branches: [master]
+    paths:
+      - 'tools/cli/**'
+      - '.github/workflows/cli.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: tools/cli
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - name: Unit tests
+        run: python3 -m unittest -v

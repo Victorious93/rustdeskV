@@ -21,6 +21,13 @@ RustDeskV is the Victorious fleet's fork of [RustDesk](https://github.com/rustde
 > [!Caution]
 > **Use responsibly.** Only use RustDeskV on devices you own or are explicitly authorized to access. Unauthorized access, control, or invasion of privacy is illegal in most places and is not supported by this project.
 
+## Command line and pairing
+
+`rustdeskv` sets up and pairs your own devices from a terminal, on Linux and in Termux on a phone. Pairing limits which
+IDs may try to control a computer; the password still applies. A phone's screen sharing and control are switched on in
+the app, and there is no text-only viewer. See [docs/COMMAND_LINE.md](docs/COMMAND_LINE.md). Tested with a simulated
+RustDeskV only, not on real devices.
+
 ## Android release signing
 
 For production, configure a privately generated Android release keystore in GitHub Actions secrets (`ANDROID_SIGNING_KEY`, `ANDROID_ALIAS`, `ANDROID_KEY_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD`). Keep the private key offline and verify the published signing certificate against your own known fingerprint before trusting RustDeskV in VictorSuite or enrolling it in the fleet. Without release signing secrets, builds upload explicitly labeled test-only APKs to Actions rather than publishing Android release assets. Do not publish these test artifacts to the fleet F-Droid repository. Moving from the public debug key to a production key may require uninstalling the test APK; export any needed settings first and re-establish trust explicitly.
