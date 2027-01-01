@@ -178,6 +178,13 @@ class Phone(Case):
         self.assertEqual(argv[argv.index("-d") + 1], "rustdesk://terminal/MyPc_home")
         self.assertEqual(argv[argv.index("-p") + 1], "com.victorious.rustdeskv")
 
+    def test_a_mistyped_name_is_not_used_as_an_id(self):
+        with mock.patch.object(cli, "run") as run:
+            status, text = self.cli("connect", "offcie")
+        self.assertEqual(status, 1)
+        self.assertIn("no such paired device", text)
+        run.assert_not_called()
+
     def test_host_cannot_be_started_from_termux(self):
         status, text = self.cli("host", "on")
         self.assertEqual(status, 1)

@@ -40,6 +40,7 @@ import sys
 PREFIX = "RDV1."
 APP_ID = "com.victorious.rustdeskv"          # Android package of the RustDeskV app
 UNIT = "rustdesk"                            # systemd unit of the Linux package
+PROG = os.environ.get("RUSTDESKV_PROG", "rustdeskv")   # VictorLinux runs this as `victor-rustdeskv`
 MIN_VERSION = (1, 5, 3)                      # first version we checked for ID whitelisting
 MIN_PASSWORD = 10
 NONE_PAIRED = "none-paired-"                 # whitelist entry that keeps an emptied list closed
@@ -181,7 +182,7 @@ def get_option(key):
 def set_option(key, value):
     rustdesk("--option", key, value)
     if get_option(key) != value:
-        raise Failure(f"RustDeskV did not keep the {key} setting. Is the service running? (sudo rustdeskv host on)")
+        raise Failure(f"RustDeskV did not keep the {key} setting. Is the service running? (sudo {PROG} host on)")
 
 
 def whitelist():
@@ -277,7 +278,7 @@ def read_code(code):
 def cmd_status(args, state):
     print("This device:", "Android phone (Termux)" if is_phone() else "Linux computer")
     if is_phone():
-        print("  RustDeskV ID:", state["id"] or "not recorded (rustdeskv id set ID)")
+        print("  RustDeskV ID:", state["id"] or f"not recorded ({PROG} id set ID)")
         print("  Screen sharing and control are switched on in the app. A command line cannot grant them.")
     elif shutil.which("rustdesk"):
         print("  RustDeskV:", ".".join(map(str, version())))
@@ -311,7 +312,7 @@ def cmd_server(args, state):
     if len(args) == 5 and args[3] == "--relay":
         relay, args = args[4], args[:3]
     if len(args) != 3 or args[0] != "set":
-        raise Failure("usage: rustdeskv server set HOST KEY [--relay HOST]")
+        raise Failure(f"usage: {PROG} server set HOST KEY [--relay HOST]")
     host, key = args[1], args[2]
     relay = relay or host
     check_server(host, key, relay)
@@ -336,11 +337,11 @@ def cmd_id(args, state):
     if not args:
         ident = my_id(state)
         if not ident:
-            raise Failure("no ID yet. On a phone: rustdeskv id set ID (the app shows it)")
+            raise Failure(f"no ID yet. On a phone: {PROG} id set ID (the app shows it)")
         print(ident)
         return 0
     if len(args) != 2 or args[0] != "set":
-        raise Failure("usage: rustdeskv id set ID")
+        raise Failure(f"usage: {PROG} id set ID")
     if not is_phone():
         raise Failure("a computer reports its own ID; there is nothing to set")
     ident = args[1].replace(" ", "")
@@ -366,14 +367,14 @@ def cmd_password(args, state):
     # RustDesk's own command takes the password as an argument, so it is briefly visible in the process list.
     r = run(["rustdesk", "--password", password])
     if r.returncode != 0 or "Done" not in r.stdout:
-        raise Failure("RustDeskV did not accept the password. Is the service running? (sudo rustdeskv host on)")
+        raise Failure(f"RustDeskV did not accept the password. Is the service running? (sudo {PROG} host on)")
     print("Password set.")
     return 0
 
 
 def cmd_host(args, state):
     if args not in (["on"], ["off"]):
-        raise Failure("usage: rustdeskv host on|off")
+        raise Failure(f"usage: {PROG} host on|off")
     need_pc("Screen sharing")
     if victorlinux_tool():
         return subprocess.call([victorlinux_tool(), "setup" if args == ["on"] else "disable"])
@@ -381,16 +382,16 @@ def cmd_host(args, state):
     r = run(["systemctl", "enable" if args == ["on"] else "disable", "--now", UNIT])
     if r.returncode != 0:
         raise Failure(r.stderr.strip() or "systemctl failed")
-    print("Host is on. Set a password: sudo rustdeskv password" if args == ["on"] else "Host is off.")
+    print(f"Host is on. Set a password: sudo {PROG} password" if args == ["on"] else "Host is off.")
     return 0
 
 
 def cmd_code(args, state):
     if len(args) != 2 or args[0] != "--name" or not NAME_RE.match(args[1]):
-        raise Failure("usage: rustdeskv code --name NAME (letters, digits, . _ -, no spaces)")
+        raise Failure(f"usage: {PROG} code --name NAME (letters, digits, . _ -, no spaces)")
     ident = my_id(state)
     if not ident:
-        raise Failure("no ID yet. On a phone: rustdeskv id set ID (the app shows it)")
+        raise Failure(f"no ID yet. On a phone: {PROG} id set ID (the app shows it)")
     server, relay, key = my_server(state)
     if server:
         check_server(server, key, relay or server)
@@ -404,7 +405,7 @@ def cmd_code(args, state):
 
 def cmd_pair(args, state):
     if len(args) != 1:
-        raise Failure("usage: rustdeskv pair CODE")
+        raise Failure(f"usage: {PROG} pair CODE")
     need_terminal("Pairing")
     peer = read_code(args[0])
     server, _, key = my_server(state)
@@ -427,12 +428,12 @@ def cmd_pair(args, state):
     print(f"Paired with {peer['name']}.")
     if not server and peer["server"]:
         print("This device has no server recorded. If it is yours, set it:\n"
-              f"  rustdeskv server set {peer['server']} {peer['key']} --relay {peer['relay'] or peer['server']}")
+              f"  {PROG} server set {peer['server']} {peer['key']} --relay {peer['relay'] or peer['server']}")
     if is_phone():
         print(f"To let only paired devices control this phone, add {peer['id']} in the app under "
               "Settings > ID whitelisting.")
     elif not can_lock:
-        print(f"To let only paired devices control THIS computer, run: sudo rustdeskv pair {args[0]}")
+        print(f"To let only paired devices control THIS computer, run: sudo {PROG} pair {args[0]}")
     return 0
 
 
@@ -461,7 +462,7 @@ def cmd_list(args, state):
 
 def cmd_unpair(args, state):
     if len(args) != 1:
-        raise Failure("usage: rustdeskv unpair NAME|ID")
+        raise Failure(f"usage: {PROG} unpair NAME|ID")
     name, ident = find(state, args[0])
     ident = ident or (args[0] if ID_RE.match(args[0]) else None)
     if not ident:
@@ -486,7 +487,7 @@ def cmd_unpair(args, state):
 
 def cmd_lock(args, state):
     if args != ["off"]:
-        raise Failure("usage: rustdeskv lock off")
+        raise Failure(f"usage: {PROG} lock off")
     need_pc("ID whitelisting")
     need_root("Unlocking")
     need_terminal("Unlocking")
@@ -503,9 +504,10 @@ def cmd_connect(args, state):
     picked = [a for a in args if a in modes]
     names = [a for a in args if a not in modes]
     if len(names) != 1 or len(picked) > 1:
-        raise Failure("usage: rustdeskv connect NAME|ID [--terminal|--files]")
+        raise Failure(f"usage: {PROG} connect NAME|ID [--terminal|--files]")
     _, ident = find(state, names[0])
-    ident = ident or (names[0] if ID_RE.match(names[0]) else None)
+    # Only a number is taken as an unpaired ID, so a mistyped name never turns into a connection to a stranger.
+    ident = ident or (names[0] if names[0].isdigit() and ID_RE.match(names[0]) else None)
     if not ident:
         raise Failure("no such paired device")
     mode = modes[picked[0]] if picked else ""
@@ -545,10 +547,10 @@ def main(argv):
     try:
         return COMMANDS[command](args, load_state())
     except Failure as e:
-        print("rustdeskv:", e, file=sys.stderr)
+        print(f"{PROG}:", e, file=sys.stderr)
         return 1
     except (EOFError, KeyboardInterrupt):
-        print("\nStopped; check `rustdeskv list` and `rustdeskv status`.", file=sys.stderr)
+        print(f"\nStopped; check `{PROG} list` and `{PROG} status`.", file=sys.stderr)
         return 1
 
 

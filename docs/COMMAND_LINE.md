@@ -11,6 +11,7 @@ Phone (Termux):
 pkg install python curl
 curl -fsSL https://raw.githubusercontent.com/Victorious93/rustdeskV/master/tools/cli/rustdeskv.py -o "$PREFIX/bin/rustdeskv"
 chmod +x "$PREFIX/bin/rustdeskv"
+termux-fix-shebang "$PREFIX/bin/rustdeskv"
 ```
 
 Linux computer:
@@ -77,8 +78,9 @@ Then `rustdeskv connect pc` on the phone opens the session in the app.
 
 ## VictorLinux
 
-VictorLinux keeps the host under `victor-rustdeskv`, so `rustdeskv host` and `rustdeskv password` hand over to it, and
-its server is set with `victor-rustdeskv server on`. Pairing works the same way.
+On VictorLinux the same commands are part of `victor-rustdeskv` (`sudo victor-rustdeskv pair CODE`, `code`, `list`,
+`unpair`, `lock off`, `connect`) in images built after VictorLinux added them. Nothing to install. Turn the server and
+host on there with `victor-rustdeskv server on` and `victor-rustdeskv setup`.
 
 ## Tested
 
